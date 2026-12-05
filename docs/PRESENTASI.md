@@ -16,17 +16,20 @@ cd "d:\Kuliah\Kuliah\SEMESTER 7\Cloud Computing\Auto-Scaling & Load Balancing"
 # 3. Inisialisasi Swarm (sekali saja, lewati jika sudah)
 docker swarm init
 
-# 4. Build image backend, nginx, waf & honeypot
+# 4. Build image backend, LB, CDN terpisah, WAF, honeypot & backup server
 docker build -t wartiket-app:latest ./app
 docker build -t wartiket-nginx:latest ./nginx
+docker build -t wartiket-cdn:latest -f cdn/Dockerfile .
 docker build -t wartiket-waf:latest -f waf/Dockerfile .
 docker build -t wartiket-honeypot:latest ./honeypot
+docker build -t wartiket-backup:latest ./backup
 
 # 5. Deploy stack utama
-docker stack deploy -c docker-compose.yml wartiket
+docker stack deploy --prune -c docker-compose.yml wartiket
 
-# 6. Tunggu ~10 detik, verifikasi status
+# 6. Tunggu ~15 detik, verifikasi status layanan & 4 jaringan overlay
 docker stack services wartiket
+docker network ls --filter "name=wartiket"
 ```
 
 ---
@@ -55,15 +58,17 @@ Buka repositori GitHub atau file diagram di browser:
 ```
 https://github.com/Cahyooo69/Auto-Scaling-Load-Balancing
 ```
-> "**Layer 1 — Perimeter Security (WAF + Honeypot):** Hanya Port 80 dan 443 yang terbuka di `wartiket_waf` ('Pak Satpam'). WAF memblokir SQLi, XSS, LFI, scanner bot, dan rate-limit; sementara probe ke `/wp-admin`, `/.env`, atau `/phpmyadmin` dialihkan ke **Honeypot** untuk direkam log & metrik Prometheus-nya.
+> "**Zona Edge Static — Dedicated CDN (`wartiket_cdn`, 2x HA) + MinIO S3 (`:9000`):** Terpisah total dari Load Balancer. Seluruh aset statis (gambar poster, CSS, JS di `/cdn/*`, `/img/*`, `/css/*`, `/js/*`) dilayani oleh container **CDN Edge** dengan *origin pull* ke **MinIO S3** lewat jalur privat `cdn-lan` (`10.10.4.0/24`) — sama sekali tidak membebani Load Balancer maupun App Workers.
 >
-> **Layer 2 — Internal Load Balancer, CDN Edge Cache & MinIO (Object Storage):** Nginx internal (2 replika HA) membagi beban ke worker sekaligus bertindak sebagai **CDN Edge Pull-Through Cache** (`cdn.wartiketkonser.id` & `/cdn/*`) dari **MinIO (S3)** untuk aset gambar, CSS, dan JS agar tidak membebani disk & App server.
+> **Layer 1 — Perimeter Security (WAF + Honeypot di DMZ `wartiket-net`):** Hanya Port 80 dan 443 yang terbuka di `wartiket_waf` ('Pak Satpam'). WAF memblokir SQLi, XSS, LFI, scanner bot (`HTTP 403`), dan rate-limit; mengalihkan probe ke `/wp-admin`, `/.env`, atau `/phpmyadmin` menuju **Honeypot (`:8081`)**; serta mengarahkan trafik dinamis bersih ke Layer 2.
 >
-> **Layer 3 — Stateless Node.js Workers (2 → 8 Replika):** Backend stateless dengan **2-Step Checkout (Hold 5 Menit `PENDING` → `PAID` / Auto-`EXPIRED`)** sehingga tidak terjadi *open donation* maupun lock menggantung.
+> **Layer 2 — Dedicated Internal Load Balancer (`wartiket_nginx`, 2x HA — TANPA CDN):** Fokus 100% membagi trafik dinamis (API, login, antrean, checkout) ke masing-masing worker Node.js melalui **jalur LAN khusus aplikasi `app-lan` (`10.10.2.0/24`, `internal: true`)**.
 >
-> **Layer 4 — Redis In-Memory (Khusus Non-Finansial):** Hanya untuk **Stateless Login Session** (user tidak logout saat 1 worker mati), **Waiting Queue**, **Hot Cache**, dan **Seat Lock sementara** — bukan penyimpanan transaksi keuangan permanen.
+> **Layer 3 — Stateless Node.js Workers (App 1..8 via `app-lan`, masing-masing `0.25 vCPU / 256 MB RAM`):** Terisolasi penuh dari DMZ/publik. Menggunakan **2-Step Checkout (Hold 5 Menit `PENDING` → `PAID` / Auto-`EXPIRED`)** sehingga tidak terjadi *open donation* maupun lock menggantung.
 >
-> **Layer 5 — Sharded Database HA (PgBouncer + 3 Master & 3 Slave):** Memecah data secara horizontal berdasarkan `concert_id % 3` (Shard 1 = Konser 1, Shard 2 = Konser 2, Shard 3 = Konser 3), masing-masing memiliki **1 Master (`app_writer`) + 1 Slave (`app_reader` *SELECT-only*)** di belakang **PgBouncer** (`1.000 client → 30 pool/shard`, total limit RAM 6 DB = 1,92 GB — aman di laptop 16 GB), lengkap dengan matriks keamanan di `docs/SECURITY_ACCESS_MATRIX.md`."
+> **Layer 4 & 5 — Redis In-Memory + Sharded DB HA via `data-lan` (`10.10.3.0/24`):** Redis (`0.25 vCPU / 256 MB`) khusus data non-finansial (Stateless Login Session, Waiting Queue, Hot Cache, Atomic Lua Lock). Database dipecah 3 shard berdasarkan `concert_id % 3`, masing-masing **1 Master (`0.35 vCPU / 384 MB`, `app_writer` via PgBouncer)** + **1 Slave (`0.25 vCPU / 256 MB`, `app_reader` *SELECT-only*)**.
+>
+> **Layer 6 — Dedicated Backup Server (`wartiket_backup`, `0.25 vCPU / 256 MB`):** Terpisah dari mekanisme replikasi. Menarik **`pg_dump` terjadwal dari 3 Slave Read Replica** (bukan Master agar checkout tidak terganggu), ditambah snapshot **Redis AOF/RDB (`:ro`)** dan sinkronisasi **MinIO S3 (`:ro`)** ke volume arsip `backup-data` (retensi 7 siklus)."
 
 #### Cara Menunjukkan Skema Jaringan Docker
 ```powershell
@@ -350,7 +355,52 @@ docker rm -f $(docker ps -q -f name=wartiket_app | Select-Object -First 3)
 > "Betul Pak — sesuai prinsip arsitektur, **kami TIDAK menyimpan data transaksi keuangan di Redis**. Seluruh transaksi resmi (`bookings`, `booking_details`, `transactions`, `seats`) ditulis secara ACID ke **PostgreSQL 16 Primary** (via **PgBouncer**) dan direplikasi secara *streaming WAL* ke **PostgreSQL Read Replica**. Redis hanya bertugas untuk data non-finansial/ephemeral: **Stateless Login Session**, **Waiting Queue**, **Hot Cache**, dan **temporary seat lock 5 menit**."
 
 ### Q7: *"Mengapa tidak semua worker langsung konek ke 1 database? Dan bagaimana keamanan aksesnya?"*
-> "Satu PostgreSQL normalnya hanya kuat ~250 koneksi serentak. Oleh karena itu kami memasang **PgBouncer** (*transaction pooling*: 1.000 koneksi worker → 40 pool ke Primary) dan memisahkan query `READ` ke **Read Replica**. Untuk keamanan, kami menerapkan **Defense-in-Depth** dan **Least Privilege**: **WAF + Honeypot** di perimeter (publik hanya Port 80/443), role DB terpisah (`app_writer`, `app_reader` *SELECT-only*, `replicator`), RBAC admin untuk reset kuota, serta dokumentasi inventaris server & hak akses di `docs/SECURITY_ACCESS_MATRIX.md`. Semua dapat dibuktikan langsung dengan `node tests/verify-revised-architecture.js`."
+> "Satu PostgreSQL normalnya hanya kuat ~250 koneksi serentak. Oleh karena itu kami memasang **PgBouncer** (*transaction pooling*: 1.000 koneksi worker → 30 pool/shard ke Primary) dan memisahkan query `READ` ke **3 Slave Read Replica**. Untuk keamanan, kami menerapkan **Defense-in-Depth**, **Segmentasi 4 Overlay LAN**, dan **Least Privilege**: **WAF + Honeypot** di perimeter (publik hanya Port 80/443), role DB terpisah (`app_writer`, `app_reader` *SELECT-only*, `replicator`), RBAC admin untuk reset kuota, serta dokumentasi inventaris server & hak akses di `docs/SECURITY_ACCESS_MATRIX.md`. Semua dapat dibuktikan langsung dengan `node tests/verify-revised-architecture.js`."
+
+---
+
+## Panduan Paham Arsitektur (Wajib Kuasai — Pembelaan 5 Poin Revisi Dosen)
+
+Bagian ini adalah **ringkasan cepat agar seluruh anggota Kelompok 1 benar-benar paham 100% apa yang dibuat** saat ditanya mendadak oleh dosen penguji:
+
+### 1. Kenapa CDN dan Load Balancer TIDAK Boleh Digabung?
+- **Beda lokasi & beda jenis trafik:**
+  - **CDN (`wartiket_cdn`)** berada di **Zona Edge** khusus melayani **aset statis** (poster konser, gambar, CSS, JS) langsung dari memori/disk cache terdekat (`proxy_cache`), dan hanya menarik dari **MinIO S3** saat *Cache Miss* lewat `cdn-lan`.
+  - **Load Balancer (`wartiket_nginx`)** berada di **Origin Layer 2** khusus membagi **trafik dinamis** (login, antrean, cek kursi, checkout tiket) ke pool **Node.js App Workers** lewat jalur privat `app-lan`.
+- **Dampak jika digabung:** Saat ribuan pembeli memuat poster/CSS/JS, bandwidth & CPU Load Balancer habis untuk file statis sehingga request checkout dinamis ikut antre/timeout.
+- **Pertanyaan jebakan dosen:** *"Kalau CDN terpisah di Edge, kenapa di laptop tetap cuma Port 80 & 443 yang terbuka?"*
+  - **Jawab:** "Di produksi multi-IP, `cdn.wartiketkonser.id` dan `wartiketkonser.id` masing-masing punya IP publik port 443 sendiri. Karena di simulasi 1 laptop Docker Desktop hanya punya 1 IP `localhost`, edge listener port 80/443 pada `wartiket_waf` langsung memisahkan rute statis ke container `wartiket_cdn` (`X-CDN-Server: wartiket-cdn-edge`) tanpa pernah menyentuh container Load Balancer `wartiket_nginx` (`separatedFromCDN: true`)."
+
+### 2. Bagaimana Perhitungan Spek CPU + RAM Semua Komponen?
+- **Aturan 3 SKS:** Setiap App Worker wajib dibatasi `0.25 vCPU` dan `256 MB RAM` (diverifikasi via cgroups kernel Linux).
+- **Angka penting yang wajib diingat:**
+  - `WAF (2x)`: `0.25 vCPU / 128 MB` • `Honeypot`: `0.10 / 64 MB` • `CDN (2x)`: `0.25 / 256 MB` • `MinIO`: `0.25 / 384 MB`
+  - `Nginx LB (2x)`: `0.25 / 256 MB` • `Node.js App (2→8x)`: `0.25 / 256 MB` per node • `Redis`: `0.25 / 256 MB`
+  - `PgBouncer`: `0.25 / 128 MB` • `3 Master DB`: `3 × (0.35 / 384 MB)` • `3 Slave DB`: `3 × (0.25 / 256 MB)` • `Backup`: `0.25 / 256 MB`
+  - **Total Stack Utama (`wartiket`):** `4,90 vCPU / 4,80 GB RAM` (2 App) hingga `6,40 vCPU / 6,34 GB RAM` (8 App). Ditambah Monitoring (`0,85 vCPU / 896 MB`) totalnya tetap di bawah `7,3 GB` — **sangat aman di laptop 16 GB RAM**.
+
+### 3. Kenapa Harus Ada Jalur LAN Khusus Menuju Masing-Masing App Node.js?
+- Di Docker Swarm kami memisahkan **4 jaringan overlay**:
+  1. `wartiket-net` (DMZ): hanya WAF, Honeypot, CDN, LB, Monitoring.
+  2. **`app-lan` (`10.10.2.0/24`, `internal: true`)**: **hanya menghubungkan Internal LB (`wartiket_nginx`) ke masing-masing App Worker (`App 1..8`, IP `10.10.2.11–18`)**. Publik, WAF, CDN, dan Honeypot **tidak punya jalur jaringan** langsung ke App Server!
+  3. **`data-lan` (`10.10.3.0/24`, `internal: true`)**: jalur privat khusus App Workers ↔ Redis, PgBouncer, 3 Master + 3 Slave DB, serta Backup Server.
+  4. **`cdn-lan` (`10.10.4.0/24`, `internal: true`)**: jalur privat khusus CDN Edge ↔ MinIO S3 & Backup Server.
+- **Intinya (Defense-in-Depth):** Jika DMZ/WAF atau CDN kebobolan, penyerang tidak bisa langsung loncat ke App Worker atau Database karena berada di subnet LAN berbeda (`internal: true`).
+
+### 4. Kenapa Perlu Server Backup Padahal Sudah Ada 3 Slave? Dan Ambil Data dari Mana?
+- **Prinsip emas Data Center: Replikasi ≠ Backup!**
+  - Replikasi (`Master → Slave` via WAL) menjaga *High Availability* kalau server Master rusak fisik/crash. Tetapi kalau admin salah jalankan `DROP TABLE` / `DELETE` tanpa `WHERE`, atau kena ransomware di Master, kerusakan itu **langsung tercopy ke Slave dalam hitungan milidetik**.
+  - **Backup Server (`wartiket_backup`)** menyimpan **arsip historis terkompresi (retensi 7 siklus)** di volume terpisah `backup-data` sehingga data bisa di-*restore* ke titik waktu sebelum kejadian.
+- **Ambil data dari mana saja?** (3 sumber eksplisit di diagram & `backup/backup.sh`):
+  1. **Database (`pg_dump` `.sql.gz`) diambil dari 3 Slave Read Replica (`db-shard1..3-replica`) memakai role `app_reader`** — **BUKAN dari Master!** Tujuannya agar proses dump berat tidak memakan CPU/I/O dan tidak membuat antrean lock pada Master yang sedang melayani transaksi `WRITE` war tiket.
+  2. **Redis Snapshot (`.tar.gz`)** dari mount *read-only* (`redis-data:ro`) mencakup file `AOF` & `RDB`.
+  3. **MinIO S3 Assets (`.tar.gz`)** dari mount *read-only* (`minio-data:ro`) untuk menyelamatkan seluruh file poster & aset statis.
+
+### 5. Alur Cepat 30 Detik (Hafalkan 4 Jalur Utama di Diagram)
+1. **Jalur Aset Statis (`1a`):** Browser → **CDN Edge (`wartiket_cdn`)** → jika *Cache HIT* langsung balik cepat; jika *Cache MISS* tarik dari **MinIO S3** lewat `cdn-lan`.
+2. **Jalur Pembelian Tiket (`1b → 2 → 3 → 4`):** Browser → **WAF** (cek SQLi/XSS/rate-limit) → **Nginx Pure LB** → **`app-lan`** (pilih salah satu `App 1..8`) → **`data-lan`**: kunci stok & hold kursi 5 menit di **Redis Lua** + simpan `PENDING` ke **PgBouncer → Master Shard (`concert_id % 3`)** → Master sinkron WAL ke **Slave** → konfirmasi bayar ubah status jadi `PAID`.
+3. **Jalur Serangan (`Probe`):** Attacker → **WAF**: SQLi/XSS/sqlmap dibuang **HTTP 403**, sedangkan scan `/wp-admin` atau `/.env` dijebak masuk **Honeypot** lalu muncul di **Grafana**.
+4. **Jalur Backup (`6a, 6b, 6c → 6d`):** **Backup Server** secara berkala menyedot `pg_dump` dari **3 Slave**, snapshot **Redis (:ro)**, dan aset **MinIO (:ro)** → disimpan terkompresi di **Backup Storage (`backup-data`)**.
 
 ---
 

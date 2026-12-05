@@ -334,10 +334,59 @@ function testShardRouting() {
   assert.strictEqual(parseShardIdFromCode('TRX-LEGACY-1', 3), null);
 }
 
+function testInfraArchitectureGuards() {
+  const fs = require('fs');
+  const path = require('path');
+  const root = path.resolve(__dirname, '..');
+  const composePath = path.join(root, 'docker-compose.yml');
+  if (!fs.existsSync(composePath)) return;
+
+  console.log('Running testInfraArchitectureGuards...');
+  for (const rel of ['cdn/cdn.conf', 'nginx/nginx.conf', 'waf/waf.conf']) {
+    const txt = fs.readFileSync(path.join(root, rel), 'utf8');
+    let depth = 0;
+    for (const ch of txt) {
+      if (ch === '{') depth += 1;
+      else if (ch === '}') depth -= 1;
+      assert(depth >= 0, `${rel} negative brace depth`);
+    }
+    assert.strictEqual(depth, 0, `${rel} unbalanced braces`);
+  }
+
+  const lbConf = fs.readFileSync(path.join(root, 'nginx/nginx.conf'), 'utf8');
+  assert(!lbConf.includes('minio') && !lbConf.includes('proxy_cache_path'), 'LB must be separated from CDN/MinIO');
+
+  const compose = fs.readFileSync(composePath, 'utf8');
+  assert(compose.includes('image: wartiket-cdn:latest'), 'Dedicated CDN service required');
+  assert(compose.includes('image: wartiket-backup:latest'), 'Dedicated Backup service required');
+  assert(compose.includes('app-lan:') && compose.includes('10.10.2.0/24'), 'Dedicated app-lan subnet required');
+
+  const backupScript = fs.readFileSync(path.join(root, 'backup/backup.sh'), 'utf8');
+  assert(!backupScript.includes('\r\n'), 'backup.sh must use LF line endings');
+  assert(backupScript.includes('db-shard1-replica') && !backupScript.includes('db-shard1-primary'), 'Backup must pull from Slaves, never Primary Master');
+
+  const readme = fs.readFileSync(path.join(root, 'README.md'), 'utf8');
+  const m = readme.match(/```mermaid([\s\S]*?)```/);
+  assert(m, 'README.md Mermaid block missing');
+  let sd = 0;
+  for (const line of m[1].split(/\r?\n/)) {
+    const t = line.trim();
+    if (t.startsWith('subgraph ')) sd += 1;
+    if (t === 'end') sd -= 1;
+    assert(sd >= 0, 'Mermaid negative subgraph depth');
+  }
+  assert.strictEqual(sd, 0, 'README.md Mermaid subgraphs unbalanced');
+
+  const drawio = fs.readFileSync(path.join(root, 'docs/arsitektur-sistem-wartiket.drawio'), 'utf8');
+  assert(drawio.includes('wartiket_cdn') && drawio.includes('wartiket_nginx') && drawio.includes('wartiket_backup'), 'draw.io must include separated CDN, LB, and Backup');
+  assert((drawio.match(/vCPU/g) || []).length >= 18, 'draw.io must display CPU/RAM specs across all nodes');
+}
+
 (async () => {
   testAtomicLogic();
   testShardRouting();
   testJwtAndRbacHelpers();
+  testInfraArchitectureGuards();
   await testRedisLockHelpers();
   await testAuthPasswordCheck();
   await testTwoStepHoldAndExpiry();

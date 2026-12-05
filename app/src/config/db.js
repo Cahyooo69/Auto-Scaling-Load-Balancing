@@ -231,6 +231,7 @@ async function initSingleShard(shard) {
           IF EXISTS (SELECT FROM pg_roles WHERE rolname = 'app_reader') THEN
             GRANT USAGE ON SCHEMA public TO app_reader;
             GRANT SELECT ON ALL TABLES IN SCHEMA public TO app_reader;
+            GRANT SELECT ON ALL SEQUENCES IN SCHEMA public TO app_reader;
           END IF;
         END $$;
       `).catch(() => {});

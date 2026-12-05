@@ -62,15 +62,16 @@ services:
       start_period: 3s
 
   # ============================================================================
-  # LAYER 2: INTERNAL LOAD BALANCER, CDN EDGE CACHE & OBJECT STORAGE (MinIO)
+  # EDGE STATIC DELIVERY (TERPISAH TOTAL DARI LOAD BALANCER): CDN EDGE + MINIO S3
   # ============================================================================
-  nginx:
-    image: wartiket-nginx:latest
+  cdn:
+    image: wartiket-cdn:latest
     build:
-      context: ./nginx
-      dockerfile: Dockerfile
+      context: .
+      dockerfile: cdn/Dockerfile
     networks:
       - wartiket-net
+      - cdn-lan
     deploy:
       replicas: 2
       restart_policy:
@@ -82,10 +83,10 @@ services:
           cpus: '0.25'
           memory: 256M
         reservations:
-          cpus: '0.10'
-          memory: 64M
+          cpus: '0.05'
+          memory: 48M
     healthcheck:
-      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/nginx-health"]
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/cdn-health"]
       interval: 5s
       timeout: 3s
       retries: 3
@@ -100,7 +101,7 @@ services:
     volumes:
       - minio-data:/bitnami/minio/data
     networks:
-      - wartiket-net
+      - cdn-lan
     deploy:
       replicas: 1
       restart_policy:
@@ -143,7 +144,7 @@ services:
         mc --config-dir /tmp/.mc cp --recursive /assets/js cdn/wartiket-assets/
         echo "[MinIO-Init] Static assets synced to bucket wartiket-assets."
     networks:
-      - wartiket-net
+      - cdn-lan
     deploy:
       replicas: 1
       restart_policy:
@@ -156,7 +157,38 @@ services:
           memory: 128M
 
   # ============================================================================
-  # LAYER 3: STATELESS APPLICATION WORKERS (ELASTIC 2 -> 8 REPLICAS)
+  # LAYER 2: DEDICATED INTERNAL LOAD BALANCER (KHUSUS DYNAMIC API — TANPA CDN)
+  # ============================================================================
+  nginx:
+    image: wartiket-nginx:latest
+    build:
+      context: ./nginx
+      dockerfile: Dockerfile
+    networks:
+      - wartiket-net
+      - app-lan
+    deploy:
+      replicas: 2
+      restart_policy:
+        condition: any
+        delay: 2s
+        window: 10s
+      resources:
+        limits:
+          cpus: '0.25'
+          memory: 256M
+        reservations:
+          cpus: '0.10'
+          memory: 64M
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://127.0.0.1/nginx-health"]
+      interval: 5s
+      timeout: 3s
+      retries: 3
+      start_period: 3s
+
+  # ============================================================================
+  # LAYER 3: STATELESS APPLICATION WORKERS (2 -> 8 REPLICAS VIA DEDICATED app-lan)
   # ============================================================================
   app:
     image: wartiket-app:latest
@@ -197,9 +229,11 @@ services:
       - INITIAL_STOCK=1000
       - JWT_SECRET=wartiket-cloud-jwt-secret-2026
       - ADMIN_API_KEY=wartiket-admin-2026
-      - HONEYPOT_URL=http://honeypot:8081
+      # Audit relay via internal LB port 8085 so App Workers remain isolated from DMZ
+      - HONEYPOT_URL=http://nginx:8085
     networks:
-      - wartiket-net
+      - app-lan
+      - data-lan
     deploy:
       replicas: 2
       restart_policy:
@@ -233,7 +267,7 @@ services:
     volumes:
       - redis-data:/data
     networks:
-      - wartiket-net
+      - data-lan
     deploy:
       replicas: 1
       restart_policy:
@@ -265,7 +299,7 @@ services:
       - ./db/pgbouncer.ini:/etc/pgbouncer/pgbouncer.ini:ro
       - ./db/userlist.txt:/etc/pgbouncer/userlist.txt:ro
     networks:
-      - wartiket-net
+      - data-lan
     deploy:
       replicas: 1
       restart_policy:
@@ -301,7 +335,7 @@ services:
       - db-shard1-primary-data:/var/lib/postgresql/data
       - ./db/init-primary.sh:/docker-entrypoint-initdb.d/00-init-primary.sh:ro
     networks:
-      - wartiket-net
+      - data-lan
     deploy:
       replicas: 1
       restart_policy: { condition: any, delay: 2s, window: 10s }
@@ -328,7 +362,7 @@ services:
       - db-shard1-replica-data:/var/lib/postgresql/data
       - ./db/replica-entrypoint.sh:/usr/local/bin/replica-entrypoint.sh:ro
     networks:
-      - wartiket-net
+      - data-lan
     deploy:
       replicas: 1
       restart_policy: { condition: any, delay: 3s, window: 15s }
@@ -357,7 +391,7 @@ services:
       - db-shard2-primary-data:/var/lib/postgresql/data
       - ./db/init-primary.sh:/docker-entrypoint-initdb.d/00-init-primary.sh:ro
     networks:
-      - wartiket-net
+      - data-lan
     deploy:
       replicas: 1
       restart_policy: { condition: any, delay: 2s, window: 10s }
@@ -384,7 +418,7 @@ services:
       - db-shard2-replica-data:/var/lib/postgresql/data
       - ./db/replica-entrypoint.sh:/usr/local/bin/replica-entrypoint.sh:ro
     networks:
-      - wartiket-net
+      - data-lan
     deploy:
       replicas: 1
       restart_policy: { condition: any, delay: 3s, window: 15s }
@@ -413,7 +447,7 @@ services:
       - db-shard3-primary-data:/var/lib/postgresql/data
       - ./db/init-primary.sh:/docker-entrypoint-initdb.d/00-init-primary.sh:ro
     networks:
-      - wartiket-net
+      - data-lan
     deploy:
       replicas: 1
       restart_policy: { condition: any, delay: 2s, window: 10s }
@@ -440,7 +474,7 @@ services:
       - db-shard3-replica-data:/var/lib/postgresql/data
       - ./db/replica-entrypoint.sh:/usr/local/bin/replica-entrypoint.sh:ro
     networks:
-      - wartiket-net
+      - data-lan
     deploy:
       replicas: 1
       restart_policy: { condition: any, delay: 3s, window: 15s }
@@ -454,14 +488,83 @@ services:
       retries: 5
       start_period: 15s
 
+  # ============================================================================
+  # LAYER 6: DEDICATED BACKUP & DISASTER RECOVERY SERVER
+  # Sumber data: 3 Slave Read Replicas (pg_dump) + Redis AOF/RDB (:ro) + MinIO S3 (:ro)
+  # ============================================================================
+  backup:
+    image: wartiket-backup:latest
+    build:
+      context: ./backup
+      dockerfile: Dockerfile
+    environment:
+      - DB_NAME=wartiket_db
+      - DB_READ_USER=app_reader
+      - DB_READ_PASSWORD=reader_secret_2026
+      - SLAVE_HOSTS=db-shard1-replica db-shard2-replica db-shard3-replica
+      - BACKUP_INTERVAL_SEC=3600
+      - BACKUP_RETENTION=7
+    volumes:
+      - backup-data:/backups
+      - redis-data:/source/redis:ro
+      - minio-data:/source/minio:ro
+    networks:
+      - data-lan
+      - cdn-lan
+    deploy:
+      replicas: 1
+      restart_policy:
+        condition: any
+        delay: 5s
+        window: 20s
+      resources:
+        limits:
+          cpus: '0.25'
+          memory: 256M
+        reservations:
+          cpus: '0.05'
+          memory: 32M
+    healthcheck:
+      test: ["CMD-SHELL", "test -f /backups/latest-status.json || pg_isready -h db-shard1-replica -U app_reader -d wartiket_db"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 40s
+
 networks:
+  # DMZ / Perimeter & Monitoring Overlay (WAF, Honeypot, CDN Edge, Pure LB, Monitoring)
   wartiket-net:
     driver: overlay
     attachable: true
+  # Dedicated Private App LAN: KHUSUS Internal LB -> masing-masing App Worker Node.js
+  app-lan:
+    driver: overlay
+    internal: true
+    ipam:
+      driver: default
+      config:
+        - subnet: 10.10.2.0/24
+  # Dedicated Private Data LAN: App Workers <-> Redis, PgBouncer, 3 Master + 3 Slave DBs & Backup
+  data-lan:
+    driver: overlay
+    internal: true
+    ipam:
+      driver: default
+      config:
+        - subnet: 10.10.3.0/24
+  # Dedicated Private CDN Origin LAN: CDN Edge <-> MinIO S3 Object Storage & Backup
+  cdn-lan:
+    driver: overlay
+    internal: true
+    ipam:
+      driver: default
+      config:
+        - subnet: 10.10.4.0/24
 
 volumes:
   redis-data:
   minio-data:
+  backup-data:
   db-shard1-primary-data:
   db-shard1-replica-data:
   db-shard2-primary-data:

@@ -50,11 +50,20 @@ if %errorlevel% neq 0 (
     exit /b 1
 )
 
-echo   - Membangun wartiket-nginx (Internal LB ^& CDN Edge Cache)...
+echo   - Membangun wartiket-nginx (Dedicated Internal Load Balancer)...
 docker build -t wartiket-nginx:latest ./nginx >nul 2>&1
 if %errorlevel% neq 0 (
     echo [ERROR] Gagal mem-build image wartiket-nginx. Menampilkan log build:
     docker build -t wartiket-nginx:latest ./nginx
+    pause
+    exit /b 1
+)
+
+echo   - Membangun wartiket-cdn (Dedicated CDN Edge Server — terpisah dari LB)...
+docker build -t wartiket-cdn:latest -f cdn/Dockerfile . >nul 2>&1
+if %errorlevel% neq 0 (
+    echo [ERROR] Gagal mem-build image wartiket-cdn. Menampilkan log build:
+    docker build -t wartiket-cdn:latest -f cdn/Dockerfile .
     pause
     exit /b 1
 )
@@ -73,6 +82,15 @@ docker build -t wartiket-honeypot:latest ./honeypot >nul 2>&1
 if %errorlevel% neq 0 (
     echo [ERROR] Gagal mem-build image wartiket-honeypot. Menampilkan log build:
     docker build -t wartiket-honeypot:latest ./honeypot
+    pause
+    exit /b 1
+)
+
+echo   - Membangun wartiket-backup (Dedicated Backup Server: 3 Slave DB + Redis + MinIO)...
+docker build -t wartiket-backup:latest ./backup >nul 2>&1
+if %errorlevel% neq 0 (
+    echo [ERROR] Gagal mem-build image wartiket-backup. Menampilkan log build:
+    docker build -t wartiket-backup:latest ./backup
     pause
     exit /b 1
 )

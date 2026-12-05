@@ -87,7 +87,7 @@ app.get('/api/system/info', async (req, res) => {
   const dbOk = await checkDbConnection();
   res.json({
     serverInstance: os.hostname(),
-    architecture: 'Defense-in-Depth Swarm (WAF + Honeypot + Nginx LB/CDN + MinIO + PgBouncer + 3-Shard PG Primary/Replica)',
+    architecture: 'Defense-in-Depth Swarm (Separated CDN Edge + WAF/Honeypot + Dedicated Nginx LB + Private App LAN + 3-Shard PG Primary/Replica + Backup Server)',
     platform: process.platform,
     nodeVersion: process.version,
     security: {
@@ -96,8 +96,17 @@ app.get('/api/system/info', async (req, res) => {
       publicPortsOnly: [80, 443],
     },
     cdn: {
-      edgeCache: 'Nginx proxy_cache',
-      objectStorage: 'MinIO S3 (wartiket-assets)',
+      service: 'wartiket_cdn (dedicated, separated from LB)',
+      edgeCache: 'Nginx CDN proxy_cache',
+      objectStorage: 'MinIO S3 (wartiket-assets via cdn-lan)',
+    },
+    loadBalancer: {
+      service: 'wartiket_nginx (dedicated dynamic LB, separated from CDN)',
+      appLan: 'app-lan (10.10.2.0/24, internal: true)',
+    },
+    backup: {
+      service: 'wartiket_backup',
+      sources: ['db-shard1..3-replica (pg_dump via app_reader)', 'redis-data (AOF/RDB :ro)', 'minio-data (S3 assets :ro)'],
     },
     redis: {
       status: getIsRedisReady() ? 'CONNECTED' : 'RECONNECTING',

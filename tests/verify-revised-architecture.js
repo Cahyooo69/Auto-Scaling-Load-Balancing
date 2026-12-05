@@ -60,16 +60,20 @@ async function run() {
   assert.ok(secSummary.body?.honeypot?.totalHits >= 2, `Honeypot must record >=2 hits, got ${JSON.stringify(secSummary.body?.honeypot)}`);
   console.log(`  PASS: Honeypot trapped probes (totalHits=${secSummary.body.honeypot.totalHits}).`);
 
-  // 3. MinIO + Nginx CDN Edge Cache (3 probes cover 2 Nginx replicas warming local cache -> HIT)
-  console.log('[3/6] Testing MinIO Object Storage + Nginx CDN Pull-Through Cache...');
+  // 3. Dedicated CDN Edge (separated from LB) + MinIO Object Storage pull-through (MISS -> HIT)
+  console.log('[3/6] Testing Dedicated CDN Edge (wartiket_cdn) + MinIO S3 vs Pure Load Balancer...');
   const cacheStatuses = [];
   for (let i = 0; i < 3; i += 1) {
     const cdnRes = await fetch(`${BASE_URL}/cdn/img/poster-coldplay.svg`);
     assert.equal(cdnRes.status, 200, `CDN asset request #${i + 1} must be 200, got ${cdnRes.status}`);
+    assert.equal(cdnRes.headers.get('x-cdn-server'), 'wartiket-cdn-edge', 'Static assets must be served by dedicated wartiket_cdn container, not LB');
     cacheStatuses.push(cdnRes.headers.get('x-cdn-cache'));
   }
-  assert.ok(cacheStatuses.includes('HIT'), `Expected Nginx CDN cache HIT across 3 loads, got ${cacheStatuses.join(' -> ')}`);
-  console.log(`  PASS: CDN pull-through active (${cacheStatuses.join(' -> ')}).`);
+  assert.ok(cacheStatuses.includes('HIT'), `Expected CDN cache HIT across 3 loads, got ${cacheStatuses.join(' -> ')}`);
+  const lbHealth = await reqJson('/nginx-health');
+  assert.equal(lbHealth.status, 200);
+  assert.equal(lbHealth.body?.separatedFromCDN, true, 'Internal LB must be cleanly separated from CDN');
+  console.log(`  PASS: Dedicated CDN pull-through active (${cacheStatuses.join(' -> ')}) & separated from Pure LB.`);
 
   // 4. System Info Topology (PgBouncer + 3 Master + 3 Slave Shards + Least Privilege Roles)
   console.log('[4/6] Checking 3-Shard DB Topology (3 Master + 3 Slave), PgBouncer & Least-Privilege roles...');

@@ -1,253 +1,382 @@
 <mxfile host="app.diagrams.net" agent="Antigravity" version="24.7.17">
-  <diagram id="wartiket-3x3-clean-bw" name="Arsitektur War Tiket 3+3 (B&amp;W)">
-    <mxGraphModel dx="1280" dy="960" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1120" pageHeight="1360" background="#FFFFFF" math="0" shadow="0">
+  <diagram id="wartiket-revised-bw" name="Arsitektur War Tiket (B&amp;W Rapi)">
+    <mxGraphModel dx="1440" dy="1080" grid="1" gridSize="10" guides="1" tooltips="1" connect="1" arrows="1" fold="1" page="1" pageScale="1" pageWidth="1360" pageHeight="1750" background="#FFFFFF" math="0" shadow="0">
       <root>
         <mxCell id="0" />
         <mxCell id="1" parent="0" />
 
-        <!-- ==================== TITLE ==================== -->
-        <mxCell id="title" value="&lt;b style=&quot;font-size:16px;&quot;&gt;Arsitektur Sistem War Tiket — Docker Swarm (3 Master + 3 Slave)&lt;/b&gt;&lt;br/&gt;&lt;span style=&quot;font-size:11px;color:#333333;&quot;&gt;Alur Top-to-Bottom • Publik Hanya Port 80 &amp;amp; 443 • Least Privilege&lt;/span&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;fontColor=#000000;fontFamily=Helvetica;" vertex="1" parent="1">
-          <mxGeometry x="40" y="14" width="1040" height="46" as="geometry" />
+        <!-- ==================== JUDUL ==================== -->
+        <mxCell id="title" value="&lt;b style=&quot;font-size:18px;&quot;&gt;Arsitektur Sistem War Tiket Konser (Docker Swarm)&lt;/b&gt;&lt;br/&gt;&lt;span style=&quot;font-size:11px;color:#333333;&quot;&gt;CDN Terpisah dari Load Balancer • Jalur LAN Khusus Tiap Server App • Spek CPU &amp;amp; RAM Lengkap • Server Backup Terpisah&lt;/span&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;fontColor=#000000;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="40" y="14" width="1280" height="50" as="geometry" />
         </mxCell>
 
-        <!-- ==================== PUBLIC / INTERNET ==================== -->
-        <mxCell id="band_public" value="&lt;b&gt;Public / Internet&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;container=1;collapsible=0;fillColor=#FFFFFF;strokeColor=#000000;dashed=1;dashPattern=4 4;strokeWidth=1;fontColor=#000000;fontSize=11;fontFamily=Helvetica;align=left;verticalAlign=top;spacingLeft=12;spacingTop=6;arcSize=4;" vertex="1" parent="1">
-          <mxGeometry x="40" y="70" width="1040" height="88" as="geometry" />
+        <!-- ==================== INTERNET / PENGGUNA ==================== -->
+        <mxCell id="band_public" value="&lt;b&gt;Internet / Pengguna Publik&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;container=1;collapsible=0;fillColor=#FFFFFF;strokeColor=#000000;dashed=1;dashPattern=4 4;strokeWidth=1;fontColor=#000000;fontSize=11;fontFamily=Helvetica;align=left;verticalAlign=top;spacingLeft=12;spacingTop=6;arcSize=4;" vertex="1" parent="1">
+          <mxGeometry x="40" y="72" width="1280" height="90" as="geometry" />
         </mxCell>
-        <mxCell id="node_client" value="&lt;b&gt;Pembeli / Load Test (k6)&lt;/b&gt;&lt;br/&gt;10 – 5.000 VU" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.8;fontColor=#000000;fontSize=11;fontFamily=Helvetica;arcSize=10;" vertex="1" parent="band_public">
-          <mxGeometry x="220" y="26" width="220" height="48" as="geometry" />
+        <mxCell id="node_client" value="&lt;b&gt;Pembeli &amp;amp; Uji Beban (k6)&lt;/b&gt;&lt;br/&gt;10 – 1.000 Pengguna Bersamaan" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.8;fontColor=#000000;fontSize=11;fontFamily=Helvetica;arcSize=10;" vertex="1" parent="band_public">
+          <mxGeometry x="320" y="26" width="300" height="50" as="geometry" />
         </mxCell>
-        <mxCell id="node_attacker" value="&lt;b&gt;Attacker / Scanner&lt;/b&gt;&lt;br/&gt;SQLi, XSS, Probe" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F2F2F2;strokeColor=#000000;strokeWidth=1.4;fontColor=#000000;fontSize=11;fontFamily=Helvetica;arcSize=10;" vertex="1" parent="band_public">
-          <mxGeometry x="600" y="26" width="220" height="48" as="geometry" />
-        </mxCell>
-
-        <!-- ==================== DOCKER SWARM BOUNDARY ==================== -->
-        <mxCell id="swarm_frame" value="&lt;b&gt;Docker Swarm Network: wartiket-net&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;connectable=0;fillColor=#FFFFFF;strokeColor=#000000;dashed=1;dashPattern=8 4;strokeWidth=1.5;fontColor=#000000;fontSize=11;fontFamily=Helvetica;align=left;verticalAlign=top;spacingLeft=14;spacingTop=8;arcSize=2;" vertex="1" parent="1">
-          <mxGeometry x="40" y="200" width="1040" height="1104" as="geometry" />
+        <mxCell id="node_attacker" value="&lt;b&gt;Penyerang / Bot Scanner&lt;/b&gt;&lt;br/&gt;Serangan SQLi, XSS, LFI &amp;amp; Scan" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F2F2F2;strokeColor=#000000;strokeWidth=1.4;fontColor=#000000;fontSize=11;fontFamily=Helvetica;arcSize=10;" vertex="1" parent="band_public">
+          <mxGeometry x="760" y="26" width="260" height="50" as="geometry" />
         </mxCell>
 
-        <!-- ==================== LAYER 1: SECURITY ==================== -->
-        <mxCell id="layer1" value="&lt;b&gt;Layer 1: Perimeter Security&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;container=1;collapsible=0;fillColor=#FAFAFA;strokeColor=#000000;strokeWidth=1;fontColor=#000000;fontSize=11;fontFamily=Helvetica;align=left;verticalAlign=top;spacingLeft=12;spacingTop=6;arcSize=4;" vertex="1" parent="1">
-          <mxGeometry x="70" y="236" width="980" height="106" as="geometry" />
+        <!-- ==================== KERANGKA KLASTER DOCKER SWARM ==================== -->
+        <mxCell id="swarm_frame" value="&lt;b&gt;Klaster Docker Swarm (Host Server)&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;connectable=0;fillColor=#FFFFFF;strokeColor=#000000;dashed=1;dashPattern=8 4;strokeWidth=1.5;fontColor=#000000;fontSize=11;fontFamily=Helvetica;align=left;verticalAlign=top;spacingLeft=14;spacingTop=8;arcSize=2;" vertex="1" parent="1">
+          <mxGeometry x="40" y="218" width="1280" height="1444" as="geometry" />
         </mxCell>
-        <mxCell id="node_block" value="&lt;b&gt;HTTP 403 Blocked&lt;/b&gt;&lt;br/&gt;SQLi / XSS / LFI / Bot" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EAEAEA;strokeColor=#000000;strokeWidth=1.3;fontColor=#000000;fontSize=10.5;fontFamily=Helvetica;arcSize=10;" vertex="1" parent="layer1">
-          <mxGeometry x="30" y="32" width="200" height="56" as="geometry" />
-        </mxCell>
-        <mxCell id="node_waf" value="&lt;b&gt;WAF Nginx (2x HA)&lt;/b&gt;&lt;br/&gt;Port 80, 443 • Rate Limit" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=2.2;fontColor=#000000;fontSize=11.5;fontFamily=Helvetica;arcSize=10;" vertex="1" parent="layer1">
-          <mxGeometry x="370" y="32" width="240" height="56" as="geometry" />
-        </mxCell>
-        <mxCell id="node_honeypot" value="&lt;b&gt;Honeypot (:8081)&lt;/b&gt;&lt;br/&gt;Decoy /wp-admin, /.env" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F2F2F2;strokeColor=#000000;strokeWidth=1.3;fontColor=#000000;fontSize=10.5;fontFamily=Helvetica;arcSize=10;" vertex="1" parent="layer1">
-          <mxGeometry x="750" y="32" width="200" height="56" as="geometry" />
+        <mxCell id="swarm_net_badge" value="&lt;span style=&quot;font-size:10px;color:#333333;&quot;&gt;4 Jaringan Terpisah: wartiket-net • app-lan • data-lan • cdn-lan&lt;/span&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=right;verticalAlign=middle;whiteSpace=wrap;fontColor=#333333;fontSize=10;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="910" y="222" width="396" height="22" as="geometry" />
         </mxCell>
 
-        <!-- ==================== LAYER 2: LB & CDN ==================== -->
-        <mxCell id="layer2" value="&lt;b&gt;Layer 2: Load Balancer, CDN Edge &amp;amp; Object Storage&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;container=1;collapsible=0;fillColor=#FAFAFA;strokeColor=#000000;strokeWidth=1;fontColor=#000000;fontSize=11;fontFamily=Helvetica;align=left;verticalAlign=top;spacingLeft=12;spacingTop=6;arcSize=4;" vertex="1" parent="1">
-          <mxGeometry x="70" y="388" width="980" height="110" as="geometry" />
+        <!-- ==================== ZONA KIRI: CDN & PENYIMPANAN ASET (TERPISAH DARI LB) ==================== -->
+        <mxCell id="zone_cdn" value="&lt;b&gt;Zona Edge: CDN &amp;amp; Aset&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;container=1;collapsible=0;fillColor=#FAFAFA;strokeColor=#000000;strokeWidth=1.2;fontColor=#000000;fontSize=11;fontFamily=Helvetica;align=left;verticalAlign=top;spacingLeft=12;spacingTop=6;arcSize=4;" vertex="1" parent="1">
+          <mxGeometry x="68" y="254" width="366" height="304" as="geometry" />
         </mxCell>
-        <mxCell id="node_nginx" value="&lt;b&gt;Nginx LB + CDN Edge (2x)&lt;/b&gt;&lt;br/&gt;Reverse Proxy &amp;amp; Cache (:80)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=2;fontColor=#000000;fontSize=11.5;fontFamily=Helvetica;arcSize=10;" vertex="1" parent="layer2">
-          <mxGeometry x="370" y="32" width="240" height="60" as="geometry" />
+        <mxCell id="zone_cdn_tag" value="&lt;i&gt;(Terpisah dari LB)&lt;/i&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=right;verticalAlign=middle;whiteSpace=wrap;fontColor=#333333;fontSize=10;fontFamily=Helvetica;" vertex="1" parent="zone_cdn">
+          <mxGeometry x="248" y="4" width="108" height="22" as="geometry" />
         </mxCell>
-        <mxCell id="node_minio" value="&lt;b&gt;MinIO S3 (:9000)&lt;/b&gt;&lt;br/&gt;Static Assets" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=10;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.4;fontColor=#000000;fontSize=10.5;fontFamily=Helvetica;" vertex="1" parent="layer2">
-          <mxGeometry x="760" y="26" width="180" height="70" as="geometry" />
+        <mxCell id="node_cdn" value="&lt;b&gt;Server CDN Edge (wartiket_cdn • 2x HA)&lt;/b&gt;&lt;br/&gt;Cache File Statis: Gambar, CSS &amp;amp; JS&lt;br/&gt;&lt;b&gt;0,25 vCPU | 256 MB RAM / node&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=2;fontColor=#000000;fontSize=10.5;fontFamily=Helvetica;arcSize=10;" vertex="1" parent="zone_cdn">
+          <mxGeometry x="23" y="36" width="320" height="70" as="geometry" />
         </mxCell>
-
-        <!-- ==================== LAYER 3: APPLICATION ==================== -->
-        <mxCell id="layer3" value="&lt;b&gt;Layer 3: Stateless Application &amp;amp; Shard Router&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;container=1;collapsible=0;fillColor=#FAFAFA;strokeColor=#000000;strokeWidth=1;fontColor=#000000;fontSize=11;fontFamily=Helvetica;align=left;verticalAlign=top;spacingLeft=12;spacingTop=6;arcSize=4;" vertex="1" parent="1">
-          <mxGeometry x="70" y="544" width="980" height="106" as="geometry" />
+        <mxCell id="node_minio" value="&lt;b&gt;MinIO S3 — Gudang File (:9000)&lt;/b&gt;&lt;br/&gt;Simpan Poster, CSS &amp;amp; JS (wartiket-assets)&lt;br/&gt;&lt;b&gt;0,25 vCPU | 384 MB RAM&lt;/b&gt;" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=10;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.6;fontColor=#000000;fontSize=10.5;fontFamily=Helvetica;" vertex="1" parent="zone_cdn">
+          <mxGeometry x="32" y="168" width="302" height="88" as="geometry" />
         </mxCell>
-        <mxCell id="node_app" value="&lt;b&gt;Node.js App Workers (2 → 8x Auto-Scale) • :3000&lt;/b&gt;&lt;br/&gt;Stateless API • 2-Step Checkout (TTL 5 Menit) • Shard Router (concert_id % 3)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=2;fontColor=#000000;fontSize=11.5;fontFamily=Helvetica;arcSize=8;" vertex="1" parent="layer3">
-          <mxGeometry x="110" y="32" width="760" height="56" as="geometry" />
+        <mxCell id="note_cdn" value="minio-init (unggah awal): 0,15 vCPU | 128 MB&lt;br/&gt;Aset statis tidak melewati LB maupun App" style="text;html=1;strokeColor=none;fillColor=none;align=right;verticalAlign=middle;whiteSpace=wrap;fontColor=#333333;fontSize=9.5;fontFamily=Helvetica;" vertex="1" parent="zone_cdn">
+          <mxGeometry x="96" y="264" width="258" height="32" as="geometry" />
         </mxCell>
 
-        <!-- ==================== LAYER 4: IN-MEMORY REDIS ==================== -->
-        <mxCell id="layer4" value="&lt;b&gt;Layer 4: Cache&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;container=1;collapsible=0;fillColor=#FAFAFA;strokeColor=#000000;strokeWidth=1;fontColor=#000000;fontSize=11;fontFamily=Helvetica;align=left;verticalAlign=top;spacingLeft=12;spacingTop=6;arcSize=4;" vertex="1" parent="1">
-          <mxGeometry x="70" y="706" width="210" height="404" as="geometry" />
+        <!-- ==================== ZONA KANAN LAYER 1: KEAMANAN GERBANG MASUK (DMZ) ==================== -->
+        <mxCell id="layer1" value="&lt;b&gt;Layer 1: Keamanan Gerbang Masuk (DMZ • Port 80 &amp;amp; 443)&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;container=1;collapsible=0;fillColor=#FAFAFA;strokeColor=#000000;strokeWidth=1.2;fontColor=#000000;fontSize=11;fontFamily=Helvetica;align=left;verticalAlign=top;spacingLeft=12;spacingTop=6;arcSize=4;" vertex="1" parent="1">
+          <mxGeometry x="458" y="254" width="834" height="124" as="geometry" />
         </mxCell>
-        <mxCell id="node_redis" value="&lt;b&gt;Redis (:6379)&lt;/b&gt;&lt;br/&gt;Session, Queue,&lt;br/&gt;Cache &amp;amp; Lock&lt;br/&gt;(Non-Finansial)" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=12;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.6;fontColor=#000000;fontSize=11;fontFamily=Helvetica;" vertex="1" parent="layer4">
-          <mxGeometry x="20" y="136" width="170" height="128" as="geometry" />
+        <mxCell id="node_block" value="&lt;b&gt;Diblokir (HTTP 403)&lt;/b&gt;&lt;br/&gt;SQLi, XSS, LFI &amp;amp; Bot Jahat&lt;br/&gt;&lt;i&gt;(Langsung ditolak WAF)&lt;/i&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EAEAEA;strokeColor=#000000;strokeWidth=1.3;fontColor=#000000;fontSize=10;fontFamily=Helvetica;arcSize=10;" vertex="1" parent="layer1">
+          <mxGeometry x="18" y="36" width="194" height="72" as="geometry" />
         </mxCell>
-
-        <!-- ==================== LAYER 5: 3 MASTER + 3 SLAVE (CLEAN LEFT=WRITE / RIGHT=READ) ==================== -->
-        <mxCell id="layer5" value="&lt;b&gt;Layer 5: Sharded DB HA (3 Master + 3 Slave)&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;container=1;collapsible=0;fillColor=#FAFAFA;strokeColor=#000000;strokeWidth=1;fontColor=#000000;fontSize=11;fontFamily=Helvetica;align=center;verticalAlign=top;spacingTop=6;arcSize=4;" vertex="1" parent="1">
-          <mxGeometry x="304" y="706" width="746" height="404" as="geometry" />
+        <mxCell id="node_waf" value="&lt;b&gt;WAF Nginx (wartiket_waf • 2x HA)&lt;/b&gt;&lt;br/&gt;Saring Serangan &amp;amp; Batasi Trafik&lt;br/&gt;&lt;b&gt;0,25 vCPU | 128 MB RAM / node&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=2.2;fontColor=#000000;fontSize=10.5;fontFamily=Helvetica;arcSize=10;" vertex="1" parent="layer1">
+          <mxGeometry x="286" y="36" width="262" height="72" as="geometry" />
         </mxCell>
-
-        <!-- WRITE Column -->
-        <mxCell id="node_pgbouncer" value="&lt;b&gt;PgBouncer (:5432)&lt;/b&gt;&lt;br/&gt;WRITE Pool • app_writer" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=2;fontColor=#000000;fontSize=11;fontFamily=Helvetica;arcSize=10;" vertex="1" parent="layer5">
-          <mxGeometry x="76" y="34" width="220" height="52" as="geometry" />
-        </mxCell>
-        <mxCell id="node_m1" value="&lt;b&gt;Master 1 (Shard 1)&lt;/b&gt;&lt;br/&gt;Konser 1 • WRITE" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=10;fillColor=#EFEFEF;strokeColor=#000000;strokeWidth=1.7;fontColor=#000000;fontSize=10.5;fontFamily=Helvetica;" vertex="1" parent="layer5">
-          <mxGeometry x="76" y="124" width="220" height="72" as="geometry" />
-        </mxCell>
-        <mxCell id="node_m2" value="&lt;b&gt;Master 2 (Shard 2)&lt;/b&gt;&lt;br/&gt;Konser 2 • WRITE" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=10;fillColor=#EFEFEF;strokeColor=#000000;strokeWidth=1.7;fontColor=#000000;fontSize=10.5;fontFamily=Helvetica;" vertex="1" parent="layer5">
-          <mxGeometry x="76" y="216" width="220" height="72" as="geometry" />
-        </mxCell>
-        <mxCell id="node_m3" value="&lt;b&gt;Master 3 (Shard 3)&lt;/b&gt;&lt;br/&gt;Konser 3 • WRITE" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=10;fillColor=#EFEFEF;strokeColor=#000000;strokeWidth=1.7;fontColor=#000000;fontSize=10.5;fontFamily=Helvetica;" vertex="1" parent="layer5">
-          <mxGeometry x="76" y="308" width="220" height="72" as="geometry" />
+        <mxCell id="node_honeypot" value="&lt;b&gt;Honeypot / Jebakan (:8081)&lt;/b&gt;&lt;br/&gt;Pancingan /wp-admin &amp;amp; /.env&lt;br/&gt;&lt;b&gt;0,10 vCPU | 64 MB RAM&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F2F2F2;strokeColor=#000000;strokeWidth=1.3;fontColor=#000000;fontSize=10;fontFamily=Helvetica;arcSize=10;" vertex="1" parent="layer1">
+          <mxGeometry x="622" y="36" width="194" height="72" as="geometry" />
         </mxCell>
 
-        <!-- READ Column -->
-        <mxCell id="node_read_pool" value="&lt;b&gt;Read Pool Router&lt;/b&gt;&lt;br/&gt;SELECT Only • app_reader" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;dashed=1;strokeWidth=1.6;fontColor=#000000;fontSize=11;fontFamily=Helvetica;arcSize=10;" vertex="1" parent="layer5">
-          <mxGeometry x="450" y="34" width="220" height="52" as="geometry" />
+        <!-- ==================== ZONA KANAN LAYER 2: LOAD BALANCER INTERNAL (TANPA CDN) ==================== -->
+        <mxCell id="layer2" value="&lt;b&gt;Layer 2: Load Balancer Internal (Tanpa CDN)&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;container=1;collapsible=0;fillColor=#FAFAFA;strokeColor=#000000;strokeWidth=1.2;fontColor=#000000;fontSize=11;fontFamily=Helvetica;align=left;verticalAlign=top;spacingLeft=12;spacingTop=6;arcSize=4;" vertex="1" parent="1">
+          <mxGeometry x="458" y="432" width="834" height="126" as="geometry" />
         </mxCell>
-        <mxCell id="node_s1" value="&lt;b&gt;Slave 1 (Replica 1)&lt;/b&gt;&lt;br/&gt;Konser 1 • READ" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=10;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontSize=10.5;fontFamily=Helvetica;" vertex="1" parent="layer5">
-          <mxGeometry x="450" y="124" width="220" height="72" as="geometry" />
+        <mxCell id="layer2_tag" value="&lt;i&gt;Khusus Trafik API, Login &amp;amp; Checkout&lt;/i&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=right;verticalAlign=middle;whiteSpace=wrap;fontColor=#333333;fontSize=10;fontFamily=Helvetica;" vertex="1" parent="layer2">
+          <mxGeometry x="596" y="4" width="226" height="22" as="geometry" />
         </mxCell>
-        <mxCell id="node_s2" value="&lt;b&gt;Slave 2 (Replica 2)&lt;/b&gt;&lt;br/&gt;Konser 2 • READ" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=10;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontSize=10.5;fontFamily=Helvetica;" vertex="1" parent="layer5">
-          <mxGeometry x="450" y="216" width="220" height="72" as="geometry" />
-        </mxCell>
-        <mxCell id="node_s3" value="&lt;b&gt;Slave 3 (Replica 3)&lt;/b&gt;&lt;br/&gt;Konser 3 • READ" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=10;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontSize=10.5;fontFamily=Helvetica;" vertex="1" parent="layer5">
-          <mxGeometry x="450" y="308" width="220" height="72" as="geometry" />
+        <mxCell id="node_lb" value="&lt;b&gt;Load Balancer Nginx (wartiket_nginx • 2x HA)&lt;/b&gt;&lt;br/&gt;Pembagi Beban Trafik Dinamis (:80) • Auto-Failover ke Node Sehat&lt;br/&gt;&lt;b&gt;0,25 vCPU | 256 MB RAM / node&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=2;fontColor=#000000;fontSize=10.5;fontFamily=Helvetica;arcSize=10;" vertex="1" parent="layer2">
+          <mxGeometry x="207" y="36" width="420" height="74" as="geometry" />
         </mxCell>
 
-        <!-- ==================== MONITORING STACK ==================== -->
-        <mxCell id="band_mon" value="&lt;b&gt;Observability &amp;amp; Monitoring Stack&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;container=1;collapsible=0;fillColor=#FAFAFA;strokeColor=#000000;dashed=1;dashPattern=4 4;strokeWidth=1;fontColor=#000000;fontSize=11;fontFamily=Helvetica;align=left;verticalAlign=top;spacingLeft=12;spacingTop=6;arcSize=4;" vertex="1" parent="1">
-          <mxGeometry x="70" y="1146" width="980" height="134" as="geometry" />
-        </mxCell>
-        <mxCell id="node_cadvisor" value="&lt;b&gt;cAdvisor&lt;/b&gt; (:8080)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.2;fontColor=#000000;fontSize=10.5;fontFamily=Helvetica;arcSize=10;" vertex="1" parent="band_mon">
-          <mxGeometry x="26" y="30" width="210" height="26" as="geometry" />
-        </mxCell>
-        <mxCell id="node_nodeexp" value="&lt;b&gt;Node Exporter&lt;/b&gt; (:9100)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.2;fontColor=#000000;fontSize=10.5;fontFamily=Helvetica;arcSize=10;" vertex="1" parent="band_mon">
-          <mxGeometry x="26" y="64" width="210" height="26" as="geometry" />
-        </mxCell>
-        <mxCell id="node_hp_metric" value="&lt;b&gt;Honeypot Metrics&lt;/b&gt; (:8081)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F2F2F2;strokeColor=#000000;strokeWidth=1.2;fontColor=#000000;fontSize=10.5;fontFamily=Helvetica;arcSize=10;" vertex="1" parent="band_mon">
-          <mxGeometry x="26" y="98" width="210" height="26" as="geometry" />
-        </mxCell>
-        <mxCell id="node_prom" value="&lt;b&gt;Prometheus (:9090)&lt;/b&gt;&lt;br/&gt;Scrape Interval 5s" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.6;fontColor=#000000;fontSize=11;fontFamily=Helvetica;arcSize=10;" vertex="1" parent="band_mon">
-          <mxGeometry x="380" y="45" width="220" height="64" as="geometry" />
-        </mxCell>
-        <mxCell id="node_grafana" value="&lt;b&gt;Grafana (:3000)&lt;/b&gt;&lt;br/&gt;Dashboard Real-Time" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.6;fontColor=#000000;fontSize=11;fontFamily=Helvetica;arcSize=10;" vertex="1" parent="band_mon">
-          <mxGeometry x="730" y="45" width="220" height="64" as="geometry" />
+        <!-- ==================== JALUR LAN KHUSUS APLIKASI (app-lan) ==================== -->
+        <mxCell id="bus_applan" value="&lt;b&gt;Jalur LAN Khusus Aplikasi: app-lan (Subnet 10.10.2.0/24 • Jaringan Privat Internal • Swarm Routing Mesh)&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EFEFEF;strokeColor=#000000;strokeWidth=1.8;fontColor=#000000;fontSize=10.5;fontFamily=Helvetica;arcSize=12;" vertex="1" parent="1">
+          <mxGeometry x="180" y="598" width="1112" height="38" as="geometry" />
         </mxCell>
 
-        <!-- ==================== LEGEND ==================== -->
-        <mxCell id="legend" value="Legenda:   ━━▶ Alur Utama (Request / Write / Read)      - - ▶ Keamanan / Cache Miss / Replikasi WAL (replicator)" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;fontColor=#333333;fontSize=10.5;fontFamily=Helvetica;" vertex="1" parent="1">
-          <mxGeometry x="40" y="1316" width="1040" height="24" as="geometry" />
+        <!-- ==================== LAYER 3: SERVER APLIKASI NODE.JS ==================== -->
+        <mxCell id="layer3" value="&lt;b&gt;Layer 3: Server Aplikasi Node.js&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;container=1;collapsible=0;fillColor=#FAFAFA;strokeColor=#000000;strokeWidth=1.2;fontColor=#000000;fontSize=11;fontFamily=Helvetica;align=center;verticalAlign=top;spacingTop=6;arcSize=4;" vertex="1" parent="1">
+          <mxGeometry x="180" y="684" width="1112" height="144" as="geometry" />
+        </mxCell>
+        <mxCell id="node_app1" value="&lt;b&gt;App Node.js 1 (:3000)&lt;/b&gt;&lt;br/&gt;IP LAN: 10.10.2.11 • Aktif&lt;br/&gt;&lt;b&gt;0,25 vCPU | 256 MB RAM&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.8;fontColor=#000000;fontSize=10.5;fontFamily=Helvetica;arcSize=10;" vertex="1" parent="layer3">
+          <mxGeometry x="21" y="32" width="254" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="node_app2" value="&lt;b&gt;App Node.js 2 (:3000)&lt;/b&gt;&lt;br/&gt;IP LAN: 10.10.2.12 • Aktif&lt;br/&gt;&lt;b&gt;0,25 vCPU | 256 MB RAM&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.8;fontColor=#000000;fontSize=10.5;fontFamily=Helvetica;arcSize=10;" vertex="1" parent="layer3">
+          <mxGeometry x="293" y="32" width="254" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="node_app3" value="&lt;b&gt;App Node.js 3 (:3000)&lt;/b&gt;&lt;br/&gt;IP LAN: 10.10.2.13 • Auto-Scale&lt;br/&gt;&lt;b&gt;0,25 vCPU | 256 MB RAM&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;dashed=1;strokeWidth=1.6;fontColor=#000000;fontSize=10.5;fontFamily=Helvetica;arcSize=10;" vertex="1" parent="layer3">
+          <mxGeometry x="565" y="32" width="254" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="node_app4_8" value="&lt;b&gt;App Node.js 4..8 (:3000)&lt;/b&gt;&lt;br/&gt;IP LAN: 10.10.2.14–18 • Auto-Scale&lt;br/&gt;&lt;b&gt;0,25 vCPU | 256 MB RAM / node&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F2F2F2;strokeColor=#000000;dashed=1;strokeWidth=1.6;fontColor=#000000;fontSize=10.5;fontFamily=Helvetica;arcSize=10;" vertex="1" parent="layer3">
+          <mxGeometry x="837" y="32" width="254" height="80" as="geometry" />
+        </mxCell>
+        <mxCell id="note_layer3" value="Hold Kursi 5 Menit • Bagi Shard (concert_id % 3)" style="text;html=1;strokeColor=none;fillColor=#FAFAFA;align=center;verticalAlign=middle;whiteSpace=wrap;fontColor=#333333;fontSize=9.5;fontFamily=Helvetica;" vertex="1" parent="layer3">
+          <mxGeometry x="430" y="118" width="252" height="20" as="geometry" />
         </mxCell>
 
-        <!-- ==================== EDGES (100% TOP-TO-BOTTOM, ZERO CROSSINGS) ==================== -->
-        <!-- 1. Client & Attacker -> WAF -->
-        <mxCell id="e_client_waf" value="1. HTTP 80 / 443" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#000000;strokeWidth=2.2;fontColor=#000000;fontSize=10;fontStyle=1;fontFamily=Helvetica;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.3;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="node_client" target="node_waf">
-          <mxGeometry relative="1" as="geometry">
+        <!-- ==================== JALUR LAN KHUSUS DATA (data-lan) ==================== -->
+        <mxCell id="bus_datalan" value="&lt;b&gt;Jalur LAN Khusus Data: data-lan (Subnet 10.10.3.0/24 • Jaringan Privat Cache, Database &amp;amp; Backup)&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#EFEFEF;strokeColor=#000000;strokeWidth=1.6;fontColor=#000000;fontSize=10.5;fontFamily=Helvetica;arcSize=12;" vertex="1" parent="1">
+          <mxGeometry x="180" y="860" width="1112" height="36" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== LAYER 4: MEMORI (REDIS) ==================== -->
+        <mxCell id="layer4" value="&lt;b&gt;Layer 4: Memori&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;container=1;collapsible=0;fillColor=#FAFAFA;strokeColor=#000000;strokeWidth=1.2;fontColor=#000000;fontSize=11;fontFamily=Helvetica;align=left;verticalAlign=top;spacingLeft=10;spacingTop=6;arcSize=4;" vertex="1" parent="1">
+          <mxGeometry x="180" y="940" width="232" height="394" as="geometry" />
+        </mxCell>
+        <mxCell id="node_redis" value="&lt;b&gt;Redis 7 (:6379)&lt;/b&gt;&lt;br/&gt;Sesi Login, Antrean,&lt;br/&gt;Cache &amp;amp; Kunci Kursi&lt;br/&gt;(Bukan Data Transaksi)&lt;br/&gt;&lt;b&gt;0,25 vCPU | 256 MB RAM&lt;/b&gt;" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=12;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.6;fontColor=#000000;fontSize=10.5;fontFamily=Helvetica;" vertex="1" parent="layer4">
+          <mxGeometry x="22" y="128" width="188" height="168" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== LAYER 5: DATABASE TERPECAH 3 SHARD ==================== -->
+        <mxCell id="layer5" value="&lt;b&gt;Layer 5: Database 3 Shard (3 Master + 3 Slave)&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;container=1;collapsible=0;fillColor=#FAFAFA;strokeColor=#000000;strokeWidth=1.2;fontColor=#000000;fontSize=11;fontFamily=Helvetica;align=center;verticalAlign=top;spacingTop=6;arcSize=4;" vertex="1" parent="1">
+          <mxGeometry x="436" y="940" width="856" height="394" as="geometry" />
+        </mxCell>
+
+        <!-- Kolom TULIS (Master Primary) -->
+        <mxCell id="node_pgbouncer" value="&lt;b&gt;PgBouncer (:5432)&lt;/b&gt;&lt;br/&gt;Pengatur Antrean Tulis (app_writer)&lt;br/&gt;&lt;b&gt;0,25 vCPU | 128 MB RAM&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=2;fontColor=#000000;fontSize=10.5;fontFamily=Helvetica;arcSize=10;" vertex="1" parent="layer5">
+          <mxGeometry x="68" y="34" width="264" height="58" as="geometry" />
+        </mxCell>
+        <mxCell id="node_m1" value="&lt;b&gt;Master 1 — Konser 1 (Tulis)&lt;/b&gt;&lt;br/&gt;PostgreSQL 16 Utama (Shard 1)&lt;br/&gt;&lt;b&gt;0,35 vCPU | 384 MB RAM&lt;/b&gt;" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=10;fillColor=#EFEFEF;strokeColor=#000000;strokeWidth=1.7;fontColor=#000000;fontSize=10;fontFamily=Helvetica;" vertex="1" parent="layer5">
+          <mxGeometry x="68" y="116" width="264" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="node_m2" value="&lt;b&gt;Master 2 — Konser 2 (Tulis)&lt;/b&gt;&lt;br/&gt;PostgreSQL 16 Utama (Shard 2)&lt;br/&gt;&lt;b&gt;0,35 vCPU | 384 MB RAM&lt;/b&gt;" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=10;fillColor=#EFEFEF;strokeColor=#000000;strokeWidth=1.7;fontColor=#000000;fontSize=10;fontFamily=Helvetica;" vertex="1" parent="layer5">
+          <mxGeometry x="68" y="204" width="264" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="node_m3" value="&lt;b&gt;Master 3 — Konser 3 (Tulis)&lt;/b&gt;&lt;br/&gt;PostgreSQL 16 Utama (Shard 3)&lt;br/&gt;&lt;b&gt;0,35 vCPU | 384 MB RAM&lt;/b&gt;" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=10;fillColor=#EFEFEF;strokeColor=#000000;strokeWidth=1.7;fontColor=#000000;fontSize=10;fontFamily=Helvetica;" vertex="1" parent="layer5">
+          <mxGeometry x="68" y="292" width="264" height="76" as="geometry" />
+        </mxCell>
+
+        <!-- Kolom BACA (Slave Read Replica + Grup Sumber Backup) -->
+        <mxCell id="node_read_pool" value="&lt;b&gt;Router Baca (Driver App)&lt;/b&gt;&lt;br/&gt;Khusus Baca Data (app_reader)&lt;br/&gt;&lt;i&gt;(Cadangan ke Master jika Slave mati)&lt;/i&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;dashed=1;strokeWidth=1.6;fontColor=#000000;fontSize=10.5;fontFamily=Helvetica;arcSize=10;" vertex="1" parent="layer5">
+          <mxGeometry x="524" y="34" width="264" height="58" as="geometry" />
+        </mxCell>
+        <mxCell id="grp_slaves" value="" style="rounded=1;whiteSpace=wrap;html=1;container=1;collapsible=0;fillColor=#FFFFFF;strokeColor=#000000;dashed=1;dashPattern=3 3;strokeWidth=1.2;arcSize=4;" vertex="1" parent="layer5">
+          <mxGeometry x="510" y="106" width="292" height="272" as="geometry" />
+        </mxCell>
+        <mxCell id="node_s1" value="&lt;b&gt;Slave 1 — Konser 1 (Baca)&lt;/b&gt;&lt;br/&gt;PostgreSQL 16 Replika (Hot Standby)&lt;br/&gt;&lt;b&gt;0,25 vCPU | 256 MB RAM&lt;/b&gt;" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=10;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontSize=10;fontFamily=Helvetica;" vertex="1" parent="grp_slaves">
+          <mxGeometry x="14" y="10" width="264" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="node_s2" value="&lt;b&gt;Slave 2 — Konser 2 (Baca)&lt;/b&gt;&lt;br/&gt;PostgreSQL 16 Replika (Hot Standby)&lt;br/&gt;&lt;b&gt;0,25 vCPU | 256 MB RAM&lt;/b&gt;" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=10;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontSize=10;fontFamily=Helvetica;" vertex="1" parent="grp_slaves">
+          <mxGeometry x="14" y="98" width="264" height="76" as="geometry" />
+        </mxCell>
+        <mxCell id="node_s3" value="&lt;b&gt;Slave 3 — Konser 3 (Baca)&lt;/b&gt;&lt;br/&gt;PostgreSQL 16 Replika (Hot Standby)&lt;br/&gt;&lt;b&gt;0,25 vCPU | 256 MB RAM&lt;/b&gt;" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=10;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.5;fontColor=#000000;fontSize=10;fontFamily=Helvetica;" vertex="1" parent="grp_slaves">
+          <mxGeometry x="14" y="186" width="264" height="76" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== LAYER 6: SERVER BACKUP & PEMULIHAN ==================== -->
+        <mxCell id="layer6" value="&lt;b&gt;Layer 6: Server Backup &amp;amp; Pemulihan&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;container=1;collapsible=0;fillColor=#FAFAFA;strokeColor=#000000;strokeWidth=1.2;fontColor=#000000;fontSize=11;fontFamily=Helvetica;align=left;verticalAlign=top;spacingLeft=12;spacingTop=6;arcSize=4;" vertex="1" parent="1">
+          <mxGeometry x="180" y="1378" width="1112" height="120" as="geometry" />
+        </mxCell>
+        <mxCell id="layer6_tag" value="&lt;i&gt;Sumber: 3 Database Slave + Redis + MinIO (BUKAN dari Master)&lt;/i&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=right;verticalAlign=middle;whiteSpace=wrap;fontColor=#333333;fontSize=10;fontFamily=Helvetica;" vertex="1" parent="layer6">
+          <mxGeometry x="688" y="4" width="412" height="22" as="geometry" />
+        </mxCell>
+        <mxCell id="node_backup" value="&lt;b&gt;Server Backup (wartiket_backup • Terjadwal)&lt;/b&gt;&lt;br/&gt;Tarik pg_dump 3 Slave (app_reader) + Salin Redis + Salin MinIO&lt;br/&gt;&lt;b&gt;0,25 vCPU | 256 MB RAM&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=2;fontColor=#000000;fontSize=10.5;fontFamily=Helvetica;arcSize=10;" vertex="1" parent="layer6">
+          <mxGeometry x="96" y="34" width="504" height="72" as="geometry" />
+        </mxCell>
+        <mxCell id="node_backup_vol" value="&lt;b&gt;Penyimpanan Backup (backup-data)&lt;/b&gt;&lt;br/&gt;Arsip .sql.gz &amp;amp; .tar.gz • Simpan 7 Siklus&lt;br/&gt;&lt;i&gt;Siap Pindah ke Penyimpanan Luar&lt;/i&gt;" style="shape=cylinder3;whiteSpace=wrap;html=1;boundedLbl=1;backgroundOutline=1;size=10;fillColor=#EFEFEF;strokeColor=#000000;strokeWidth=1.6;fontColor=#000000;fontSize=10;fontFamily=Helvetica;" vertex="1" parent="layer6">
+          <mxGeometry x="756" y="30" width="324" height="78" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== SISTEM PEMANTAUAN / MONITORING ==================== -->
+        <mxCell id="band_mon" value="&lt;b&gt;Sistem Pemantauan / Monitoring (Stack Terpisah • Jaringan wartiket-net)&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;container=1;collapsible=0;fillColor=#FAFAFA;strokeColor=#000000;dashed=1;dashPattern=4 4;strokeWidth=1;fontColor=#000000;fontSize=11;fontFamily=Helvetica;align=left;verticalAlign=top;spacingLeft=12;spacingTop=6;arcSize=4;" vertex="1" parent="1">
+          <mxGeometry x="68" y="1518" width="1224" height="128" as="geometry" />
+        </mxCell>
+        <mxCell id="node_cadvisor" value="&lt;b&gt;cAdvisor (:8080)&lt;/b&gt; • Pantau Container • 0,25 vCPU | 256 MB" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.2;fontColor=#000000;fontSize=9.8;fontFamily=Helvetica;arcSize=10;" vertex="1" parent="band_mon">
+          <mxGeometry x="24" y="28" width="346" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="node_nodeexp" value="&lt;b&gt;Node Exporter (:9100)&lt;/b&gt; • Pantau Host • 0,10 vCPU | 128 MB" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.2;fontColor=#000000;fontSize=9.8;fontFamily=Helvetica;arcSize=10;" vertex="1" parent="band_mon">
+          <mxGeometry x="24" y="60" width="346" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="node_hp_metric" value="&lt;b&gt;Log Honeypot (:8081)&lt;/b&gt; • Data Serangan dari Layer 1" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#F2F2F2;strokeColor=#000000;strokeWidth=1.2;fontColor=#000000;fontSize=9.8;fontFamily=Helvetica;arcSize=10;" vertex="1" parent="band_mon">
+          <mxGeometry x="24" y="92" width="346" height="27" as="geometry" />
+        </mxCell>
+        <mxCell id="node_prom" value="&lt;b&gt;Prometheus (:9090)&lt;/b&gt;&lt;br/&gt;Kumpulkan Metrik Tiap 5 Detik&lt;br/&gt;&lt;b&gt;0,25 vCPU | 256 MB RAM&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.6;fontColor=#000000;fontSize=10.5;fontFamily=Helvetica;arcSize=10;" vertex="1" parent="band_mon">
+          <mxGeometry x="486" y="38" width="290" height="74" as="geometry" />
+        </mxCell>
+        <mxCell id="node_grafana" value="&lt;b&gt;Grafana (:3000)&lt;/b&gt;&lt;br/&gt;Grafik Real-Time CPU, RAM &amp;amp; Jaringan&lt;br/&gt;&lt;b&gt;0,25 vCPU | 256 MB RAM&lt;/b&gt;" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#FFFFFF;strokeColor=#000000;strokeWidth=1.6;fontColor=#000000;fontSize=10.5;fontFamily=Helvetica;arcSize=10;" vertex="1" parent="band_mon">
+          <mxGeometry x="898" y="38" width="302" height="74" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== LEGENDA & RINGKASAN RESOURCE ==================== -->
+        <mxCell id="legend" value="&lt;b&gt;Keterangan Garis:&lt;/b&gt;   ━━▶ Jalur Utama (File Statis CDN / API Dinamis / LAN App / LAN Data)      - - ▶ Blokir Keamanan / Cache Kosong / Sinkron WAL / Tarik Backup&lt;br/&gt;&lt;span style=&quot;font-size:10px;&quot;&gt;&lt;b&gt;Total Batas Resource Klaster (cgroups):&lt;/b&gt; Stack Utama (2 App) = 4,90 vCPU / 4,80 GB RAM  •  Saat Ramai (8 App) = 6,40 vCPU / 6,34 GB RAM  •  + Monitoring = 5,75–7,25 vCPU / 5,70–7,23 GB RAM (Aman di Laptop 16 GB)&lt;/span&gt;" style="text;html=1;strokeColor=none;fillColor=none;align=center;verticalAlign=middle;whiteSpace=wrap;fontColor=#333333;fontSize=10.2;fontFamily=Helvetica;" vertex="1" parent="1">
+          <mxGeometry x="40" y="1676" width="1280" height="50" as="geometry" />
+        </mxCell>
+
+        <!-- ==================== PANAH & KONEKSI (0 SILANG GARIS, 0 TABRAKAN TEKS) ==================== -->
+
+        <!-- 1a. Pembeli -> CDN Edge (File Statis — terpisah dari LB!) -->
+        <mxCell id="e_client_cdn" value="1a. Minta File Statis (Gambar, CSS, JS)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#000000;strokeWidth=2;fontColor=#000000;fontSize=10;fontStyle=1;fontFamily=Helvetica;labelBackgroundColor=#FFFFFF;exitX=0.2;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="node_client" target="node_cdn">
+          <mxGeometry x="-0.14" relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="370" y="180" />
-              <mxPoint x="512" y="180" />
+              <mxPoint x="420" y="190" />
+              <mxPoint x="251" y="190" />
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="e_atk_waf" value="Probe" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#000000;strokeWidth=1.3;dashed=1;fontColor=#000000;fontSize=10;fontFamily=Helvetica;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.7;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="node_attacker" target="node_waf">
-          <mxGeometry relative="1" as="geometry">
+
+        <!-- 1b. Pembeli -> WAF (Data & Checkout Dinamis) -->
+        <mxCell id="e_client_waf" value="1b. Minta Data &amp;amp; Checkout (Port 80/443)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#000000;strokeWidth=2.2;fontColor=#000000;fontSize=10;fontStyle=1;fontFamily=Helvetica;labelBackgroundColor=#FFFFFF;exitX=0.8;exitY=1;exitDx=0;exitDy=0;entryX=0.3;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="node_client" target="node_waf">
+          <mxGeometry x="-0.08" relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="750" y="180" />
-              <mxPoint x="608" y="180" />
+              <mxPoint x="600" y="190" />
+              <mxPoint x="823" y="190" />
             </Array>
           </mxGeometry>
         </mxCell>
 
-        <!-- Layer 1 Side Branches -->
-        <mxCell id="e_waf_block" value="Blocked" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#000000;strokeWidth=1.3;dashed=1;fontColor=#000000;fontSize=10;fontFamily=Helvetica;labelBackgroundColor=#FAFAFA;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="layer1" source="node_waf" target="node_block">
-          <mxGeometry relative="1" as="geometry" />
+        <!-- Penyerang -> WAF (lurus vertikal di x=930) -->
+        <mxCell id="e_atk_waf" value="Serangan / Scan" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#000000;strokeWidth=1.3;dashed=1;fontColor=#000000;fontSize=10;fontFamily=Helvetica;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.71;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="node_attacker" target="node_waf">
+          <mxGeometry x="-0.24" relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e_waf_hp" value="Decoy" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#000000;strokeWidth=1.3;dashed=1;fontColor=#000000;fontSize=10;fontFamily=Helvetica;labelBackgroundColor=#FAFAFA;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="layer1" source="node_waf" target="node_honeypot">
+
+        <!-- CDN -> MinIO S3 (Cache Kosong via cdn-lan) -->
+        <mxCell id="e_cdn_minio" value="Cache Kosong • cdn-lan (10.10.4.0/24)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#000000;strokeWidth=1.4;dashed=1;fontColor=#000000;fontSize=9.5;fontFamily=Helvetica;labelBackgroundColor=#FAFAFA;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="zone_cdn" source="node_cdn" target="node_minio">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
 
-        <!-- 2 & 3. Center Spine x=560: WAF -> Nginx -> App -->
-        <mxCell id="e_waf_nginx" value="2. Trafik Valid" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#000000;strokeWidth=2.2;fontColor=#000000;fontSize=10;fontStyle=1;fontFamily=Helvetica;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="node_waf" target="node_nginx">
+        <!-- Cabang Keamanan Layer 1 -->
+        <mxCell id="e_waf_block" value="Blokir" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#000000;strokeWidth=1.3;dashed=1;fontColor=#000000;fontSize=10;fontFamily=Helvetica;labelBackgroundColor=#FAFAFA;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="layer1" source="node_waf" target="node_block">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e_nginx_minio" value="Cache Miss" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#000000;strokeWidth=1.3;dashed=1;fontColor=#000000;fontSize=10;fontFamily=Helvetica;labelBackgroundColor=#FAFAFA;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="layer2" source="node_nginx" target="node_minio">
-          <mxGeometry relative="1" as="geometry" />
-        </mxCell>
-        <mxCell id="e_nginx_app" value="3. Load Balance" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#000000;strokeWidth=2.2;fontColor=#000000;fontSize=10;fontStyle=1;fontFamily=Helvetica;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="node_nginx" target="node_app">
+        <mxCell id="e_waf_hp" value="Jebakan" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#000000;strokeWidth=1.3;dashed=1;fontColor=#000000;fontSize=10;fontFamily=Helvetica;labelBackgroundColor=#FAFAFA;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="layer1" source="node_waf" target="node_honeypot">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
 
-        <!-- 4a, 4b, 4c. App -> Redis | PgBouncer (WRITE) | Read Pool (READ) -->
-        <mxCell id="e_app_redis" value="4a. Session / Cache" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#000000;strokeWidth=1.8;fontColor=#000000;fontSize=10;fontStyle=1;fontFamily=Helvetica;labelBackgroundColor=#FFFFFF;exitX=0.08;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="node_app" target="node_redis">
-          <mxGeometry relative="1" as="geometry">
-            <Array as="points">
-              <mxPoint x="241" y="678" />
-              <mxPoint x="175" y="678" />
-            </Array>
-          </mxGeometry>
+        <!-- 2. WAF -> Load Balancer Internal -->
+        <mxCell id="e_waf_lb" value="2. Trafik Aman &amp;amp; Valid" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#000000;strokeWidth=2.2;fontColor=#000000;fontSize=10;fontStyle=1;fontFamily=Helvetica;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="node_waf" target="node_lb">
+          <mxGeometry x="-0.18" relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e_app_pgb" value="4b. WRITE" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#000000;strokeWidth=2.2;fontColor=#000000;fontSize=10;fontStyle=1;fontFamily=Helvetica;labelBackgroundColor=#FFFFFF;exitX=0.408;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="node_app" target="node_pgbouncer">
+
+        <!-- 3. Load Balancer -> Jalur LAN Khusus Aplikasi (app-lan) -->
+        <mxCell id="e_lb_applan" value="3. Bagi Beban Lewat app-lan" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#000000;strokeWidth=2.2;fontColor=#000000;fontSize=10;fontStyle=1;fontFamily=Helvetica;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.625;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="node_lb" target="bus_applan">
+          <mxGeometry x="0.14" relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- 3a..3d. Jalur LAN Individual dari app-lan -> Masing-Masing App Node.js -->
+        <mxCell id="e_lan_app1" value="Jalur App 1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#000000;strokeWidth=1.8;fontColor=#000000;fontSize=9.5;fontStyle=1;fontFamily=Helvetica;labelBackgroundColor=#FFFFFF;exitX=0.133;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="bus_applan" target="node_app1">
+          <mxGeometry x="-0.40" relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_lan_app2" value="Jalur App 2" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#000000;strokeWidth=1.8;fontColor=#000000;fontSize=9.5;fontStyle=1;fontFamily=Helvetica;labelBackgroundColor=#FFFFFF;exitX=0.378;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="bus_applan" target="node_app2">
+          <mxGeometry x="-0.40" relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_lan_app3" value="Jalur App 3" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#000000;strokeWidth=1.5;dashed=1;fontColor=#000000;fontSize=9.5;fontFamily=Helvetica;labelBackgroundColor=#FFFFFF;exitX=0.622;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="bus_applan" target="node_app3">
+          <mxGeometry x="-0.40" relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_lan_app4" value="Jalur App 4..8" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#000000;strokeWidth=1.5;dashed=1;fontColor=#000000;fontSize=9.5;fontFamily=Helvetica;labelBackgroundColor=#FFFFFF;exitX=0.867;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="bus_applan" target="node_app4_8">
+          <mxGeometry x="-0.40" relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Tiap App Node.js -> Jalur LAN Khusus Data (data-lan) -->
+        <mxCell id="e_app1_dlan" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#000000;strokeWidth=1.6;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.133;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="node_app1" target="bus_datalan">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e_app_read" value="4c. READ" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#000000;strokeWidth=1.8;fontColor=#000000;fontSize=10;fontStyle=1;fontFamily=Helvetica;labelBackgroundColor=#FFFFFF;exitX=0.9;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="node_app" target="node_read_pool">
+        <mxCell id="e_app2_dlan" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#000000;strokeWidth=1.6;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.378;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="node_app2" target="bus_datalan">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_app3_dlan" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#000000;strokeWidth=1.4;dashed=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.622;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="node_app3" target="bus_datalan">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_app4_dlan" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#000000;strokeWidth=1.4;dashed=1;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.867;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="node_app4_8" target="bus_datalan">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
 
-        <!-- Layer 5 Left Bus: PgBouncer -> Master 1, 2, 3 (clean left rail rel x=34) -->
+        <!-- 4a, 4b, 4c. Data LAN -> Redis | PgBouncer (Tulis) | Router Baca (Baca) -->
+        <mxCell id="e_dlan_redis" value="4a. Sesi &amp;amp; Kunci Stok" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#000000;strokeWidth=1.8;fontColor=#000000;fontSize=10;fontStyle=1;fontFamily=Helvetica;labelBackgroundColor=#FFFFFF;exitX=0.104;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="bus_datalan" target="node_redis">
+          <mxGeometry x="0.16" relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_dlan_pgb" value="4b. Tulis Data (WRITE)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#000000;strokeWidth=2.2;fontColor=#000000;fontSize=10;fontStyle=1;fontFamily=Helvetica;labelBackgroundColor=#FFFFFF;exitX=0.410;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="bus_datalan" target="node_pgbouncer">
+          <mxGeometry x="-0.42" relative="1" as="geometry" />
+        </mxCell>
+        <mxCell id="e_dlan_read" value="4c. Baca Data (READ)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#000000;strokeWidth=1.8;fontColor=#000000;fontSize=10;fontStyle=1;fontFamily=Helvetica;labelBackgroundColor=#FFFFFF;exitX=0.820;exitY=1;exitDx=0;exitDy=0;entryX=0.5;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="bus_datalan" target="node_read_pool">
+          <mxGeometry x="-0.42" relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Rel Kiri Layer 5: PgBouncer -> Master 1, 2, 3 -->
         <mxCell id="e_pgb_m1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#000000;strokeWidth=1.6;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="layer5" source="node_pgbouncer" target="node_m1">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="34" y="60" />
-              <mxPoint x="34" y="160" />
+              <mxPoint x="28" y="63" />
+              <mxPoint x="28" y="154" />
             </Array>
           </mxGeometry>
         </mxCell>
         <mxCell id="e_pgb_m2" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#000000;strokeWidth=1.6;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="layer5" source="node_pgbouncer" target="node_m2">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="34" y="60" />
-              <mxPoint x="34" y="252" />
+              <mxPoint x="28" y="63" />
+              <mxPoint x="28" y="242" />
             </Array>
           </mxGeometry>
         </mxCell>
         <mxCell id="e_pgb_m3" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#000000;strokeWidth=1.6;exitX=0;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="layer5" source="node_pgbouncer" target="node_m3">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="34" y="60" />
-              <mxPoint x="34" y="344" />
+              <mxPoint x="28" y="63" />
+              <mxPoint x="28" y="330" />
             </Array>
           </mxGeometry>
         </mxCell>
 
-        <!-- Layer 5 Right Bus: Read Pool -> Slave 1, 2, 3 (clean right rail rel x=712) -->
+        <!-- Rel Kanan Layer 5: Router Baca -> Slave 1, 2, 3 -->
         <mxCell id="e_rp_s1" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#000000;strokeWidth=1.5;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="layer5" source="node_read_pool" target="node_s1">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="712" y="60" />
-              <mxPoint x="712" y="160" />
+              <mxPoint x="828" y="63" />
+              <mxPoint x="828" y="154" />
             </Array>
           </mxGeometry>
         </mxCell>
         <mxCell id="e_rp_s2" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#000000;strokeWidth=1.5;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="layer5" source="node_read_pool" target="node_s2">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="712" y="60" />
-              <mxPoint x="712" y="252" />
+              <mxPoint x="828" y="63" />
+              <mxPoint x="828" y="242" />
             </Array>
           </mxGeometry>
         </mxCell>
         <mxCell id="e_rp_s3" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#000000;strokeWidth=1.5;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=1;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="layer5" source="node_read_pool" target="node_s3">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="712" y="60" />
-              <mxPoint x="712" y="344" />
+              <mxPoint x="828" y="63" />
+              <mxPoint x="828" y="330" />
             </Array>
           </mxGeometry>
         </mxCell>
 
-        <!-- 5. Horizontal WAL Streaming Replication (Master 1/2/3 -> Slave 1/2/3) -->
-        <mxCell id="e_wal_1" value="5. WAL Sync" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#000000;strokeWidth=1.3;dashed=1;fontColor=#000000;fontSize=10;fontFamily=Helvetica;labelBackgroundColor=#FAFAFA;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="layer5" source="node_m1" target="node_s1">
+        <!-- 5. Replikasi WAL Otomatis (Master 1/2/3 -> Slave 1/2/3) -->
+        <mxCell id="e_wal_1" value="5. Sinkron WAL" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#000000;strokeWidth=1.3;dashed=1;fontColor=#000000;fontSize=10;fontFamily=Helvetica;labelBackgroundColor=#FAFAFA;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="layer5" source="node_m1" target="node_s1">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e_wal_2" value="WAL Sync" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#000000;strokeWidth=1.3;dashed=1;fontColor=#000000;fontSize=10;fontFamily=Helvetica;labelBackgroundColor=#FAFAFA;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="layer5" source="node_m2" target="node_s2">
+        <mxCell id="e_wal_2" value="Sinkron WAL" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#000000;strokeWidth=1.3;dashed=1;fontColor=#000000;fontSize=10;fontFamily=Helvetica;labelBackgroundColor=#FAFAFA;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="layer5" source="node_m2" target="node_s2">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
-        <mxCell id="e_wal_3" value="WAL Sync" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#000000;strokeWidth=1.3;dashed=1;fontColor=#000000;fontSize=10;fontFamily=Helvetica;labelBackgroundColor=#FAFAFA;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="layer5" source="node_m3" target="node_s3">
+        <mxCell id="e_wal_3" value="Sinkron WAL" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#000000;strokeWidth=1.3;dashed=1;fontColor=#000000;fontSize=10;fontFamily=Helvetica;labelBackgroundColor=#FAFAFA;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="layer5" source="node_m3" target="node_s3">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
 
-        <!-- Monitoring Flow (explicit orthogonal brackets) -->
+        <!-- 6a, 6b, 6c, 6d. JALUR PENARIKAN BACKUP (EKSPLISIT, 0 SILANG GARIS) -->
+        <!-- 6a. MinIO S3 -> Server Backup (koridor kiri x=124) -->
+        <mxCell id="e_bak_minio" value="6a. Salin File MinIO&lt;br/&gt;(:ro • cdn-lan)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#000000;strokeWidth=1.5;dashed=1;fontColor=#000000;fontSize=9.5;fontStyle=1;fontFamily=Helvetica;labelBackgroundColor=#FFFFFF;exitX=0.08;exitY=1;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="1" source="node_minio" target="node_backup">
+          <mxGeometry x="-0.06" relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="124" y="1448" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- 6b. Redis 7 -> Server Backup -->
+        <mxCell id="e_bak_redis" value="6b. Salin Redis AOF/RDB" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#000000;strokeWidth=1.5;dashed=1;fontColor=#000000;fontSize=9.5;fontStyle=1;fontFamily=Helvetica;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.23;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="node_redis" target="node_backup">
+          <mxGeometry x="0.06" relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="296" y="1356" />
+              <mxPoint x="392" y="1356" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- 6c. 3 Slave Read Replicas -> Server Backup (BUKAN dari Master!) -->
+        <mxCell id="e_bak_slaves" value="6c. Backup 3 Slave (app_reader — BUKAN dari Master)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#000000;strokeWidth=1.8;dashed=1;fontColor=#000000;fontSize=10;fontStyle=1;fontFamily=Helvetica;labelBackgroundColor=#FFFFFF;exitX=0.5;exitY=1;exitDx=0;exitDy=0;entryX=0.78;entryY=0;entryDx=0;entryDy=0;" edge="1" parent="1" source="grp_slaves" target="node_backup">
+          <mxGeometry relative="1" as="geometry">
+            <Array as="points">
+              <mxPoint x="1092" y="1356" />
+              <mxPoint x="669" y="1356" />
+            </Array>
+          </mxGeometry>
+        </mxCell>
+
+        <!-- 6d. Server Backup -> Penyimpanan Backup -->
+        <mxCell id="e_bak_vol" value="6d. Simpan Arsip" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#000000;strokeWidth=1.8;fontColor=#000000;fontSize=10;fontStyle=1;fontFamily=Helvetica;labelBackgroundColor=#FAFAFA;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="layer6" source="node_backup" target="node_backup_vol">
+          <mxGeometry relative="1" as="geometry" />
+        </mxCell>
+
+        <!-- Alur Monitoring -->
         <mxCell id="e_cad_prom" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#000000;strokeWidth=1.3;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.25;entryDx=0;entryDy=0;" edge="1" parent="band_mon" source="node_cadvisor" target="node_prom">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="308" y="43" />
-              <mxPoint x="308" y="58" />
+              <mxPoint x="428" y="41" />
+              <mxPoint x="428" y="56" />
             </Array>
           </mxGeometry>
         </mxCell>
@@ -257,12 +386,12 @@
         <mxCell id="e_hp_prom" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#000000;strokeWidth=1.3;dashed=1;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.75;entryDx=0;entryDy=0;" edge="1" parent="band_mon" source="node_hp_metric" target="node_prom">
           <mxGeometry relative="1" as="geometry">
             <Array as="points">
-              <mxPoint x="308" y="111" />
-              <mxPoint x="308" y="90" />
+              <mxPoint x="428" y="105" />
+              <mxPoint x="428" y="94" />
             </Array>
           </mxGeometry>
         </mxCell>
-        <mxCell id="e_prom_graf" value="PromQL" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#000000;strokeWidth=1.6;fontColor=#000000;fontSize=10;fontStyle=1;fontFamily=Helvetica;labelBackgroundColor=#FAFAFA;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="band_mon" source="node_prom" target="node_grafana">
+        <mxCell id="e_prom_graf" value="Kirim Data (PromQL)" style="edgeStyle=orthogonalEdgeStyle;rounded=1;html=1;strokeColor=#000000;strokeWidth=1.6;fontColor=#000000;fontSize=10;fontStyle=1;fontFamily=Helvetica;labelBackgroundColor=#FAFAFA;exitX=1;exitY=0.5;exitDx=0;exitDy=0;entryX=0;entryY=0.5;entryDx=0;entryDy=0;" edge="1" parent="band_mon" source="node_prom" target="node_grafana">
           <mxGeometry relative="1" as="geometry" />
         </mxCell>
       </root>
