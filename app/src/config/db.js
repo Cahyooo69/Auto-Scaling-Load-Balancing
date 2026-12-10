@@ -121,28 +121,37 @@ function getShardWritePool(concertId = 1) {
   return getShard(concertId).writePool;
 }
 
+// Bounded connect probe so /health responds <1.5s even when a shard/replica is offline
+async function probePool(poolInstance, timeoutMs = 1500) {
+  let timedOut = false;
+  let timer;
+  const connectPromise = poolInstance
+    .connect()
+    .then((client) => {
+      client.release();
+      return !timedOut;
+    })
+    .catch(() => false);
+  const timeoutPromise = new Promise((resolve) => {
+    timer = setTimeout(() => {
+      timedOut = true;
+      resolve(false);
+    }, timeoutMs);
+  });
+  const ok = await Promise.race([connectPromise, timeoutPromise]);
+  clearTimeout(timer);
+  return ok;
+}
+
 async function checkDbConnection() {
   await Promise.all(
     shardList.map(async (shard) => {
-      try {
-        const c = await shard.writePool.connect();
-        c.release();
-        shard.writeReady = true;
-      } catch {
-        shard.writeReady = false;
-      }
-
-      if (shard.hasReplica) {
-        try {
-          const rc = await shard.readPool.connect();
-          rc.release();
-          shard.readReady = true;
-        } catch {
-          shard.readReady = false;
-        }
-      } else {
-        shard.readReady = shard.writeReady;
-      }
+      const [wOk, rOk] = await Promise.all([
+        probePool(shard.writePool),
+        shard.hasReplica ? probePool(shard.readPool) : Promise.resolve(null),
+      ]);
+      shard.writeReady = wOk;
+      shard.readReady = shard.hasReplica ? rOk : wOk;
     })
   );
   return shardList.some((s) => s.writeReady);

@@ -10,7 +10,7 @@ const {
 } = require('./server');
 const { signJwt, verifyJwt, requireAdminOrKey, ADMIN_API_KEY } = require('./src/utils/jwt');
 const { createTicketController, resolveBuyerId } = require('./src/controllers/ticketController');
-const { getShardId, parseShardIdFromCode, queryShardRead, shards } = require('./src/config/db');
+const { getShardId, parseShardIdFromCode, queryShardRead, checkDbConnection, shards } = require('./src/config/db');
 const { createHoneypotState } = require('../honeypot/server');
 
 // Unit test verifying atomic decrement algorithm & Lua script integrity
@@ -288,6 +288,25 @@ async function testQueryShardReadFallback() {
   }
 }
 
+async function testCheckDbConnectionBoundedTimeout() {
+  console.log('Running testCheckDbConnectionBoundedTimeout...');
+  const shard = shards[1];
+  const orig = { hasReplica: shard.hasReplica, readPool: shard.readPool, writePool: shard.writePool, writeReady: shard.writeReady, readReady: shard.readReady };
+  try {
+    shard.hasReplica = true;
+    shard.writePool = { connect: async () => ({ release() {} }) };
+    shard.readPool = { connect: () => new Promise(() => {}) }; // Simulates hung dead replica
+    const t0 = Date.now();
+    const ok = await checkDbConnection();
+    const elapsed = Date.now() - t0;
+    assert.strictEqual(ok, true, 'Primary shard must remain healthy even if replica hangs');
+    assert.strictEqual(shard.readReady, false, 'Hung replica must be marked readReady=false');
+    assert.ok(elapsed < 2500, `checkDbConnection must stay under 3s Docker healthcheck timeout, took ${elapsed}ms`);
+  } finally {
+    Object.assign(shard, orig);
+  }
+}
+
 async function testHoneypotTrap() {
   console.log('Running testHoneypotTrap...');
   const { handler, getStats } = createHoneypotState();
@@ -391,6 +410,7 @@ function testInfraArchitectureGuards() {
   await testAuthPasswordCheck();
   await testTwoStepHoldAndExpiry();
   await testQueryShardReadFallback();
+  await testCheckDbConnectionBoundedTimeout();
   await testHoneypotTrap();
   console.log('All unit tests passed successfully.');
   process.exit(0);
